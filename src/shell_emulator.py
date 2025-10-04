@@ -274,7 +274,7 @@ class ShellEmulator:
 Пользователь: {username}@{hostname}
 Текущая директория: {self.current_dir}
 
-Доступные команды: ls, cd, exit, conf-dump
+Доступные команды: ls, cd, cat, tail, echo, conf-dump, exit
 Для выхода введите 'exit'
 
 """
@@ -332,6 +332,12 @@ class ShellEmulator:
                 self.cmd_ls(args)
             elif command == "cd":
                 self.cmd_cd(args)
+            elif command == "cat":
+                self.cmd_cat(args)
+            elif command == "tail":
+                self.cmd_tail(args)
+            elif command == "echo":
+                self.cmd_echo(args)
             elif command == "conf-dump":
                 self.cmd_conf_dump(args)
             else:
@@ -442,6 +448,106 @@ class ShellEmulator:
             
         self.write_output(output)
         
+    def cmd_cat(self, args):
+        """Команда cat - вывод содержимого файла"""
+        if not args:
+            self.write_output("cat: отсутствует имя файла\n")
+            self.write_output("Использование: cat <файл>\n\n")
+            return
+            
+        filename = args[0]
+        
+        try:
+            if self.vfs_path and os.path.exists(self.vfs_path):
+                # Используем VFS
+                content = self.vfs.get_file_content(filename)
+                if content is not None:
+                    self.write_output(f"Содержимое файла {filename}:\n")
+                    self.write_output(f"{content}\n\n")
+                else:
+                    self.write_output(f"cat: {filename}: Нет такого файла или каталога\n\n")
+            else:
+                # Режим заглушки
+                self.write_output(f"cat: {filename} (режим заглушки)\n")
+                self.write_output("VFS не загружена - содержимое недоступно\n\n")
+                
+        except Exception as e:
+            self.write_output(f"Ошибка выполнения cat: {e}\n\n")
+            
+    def cmd_tail(self, args):
+        """Команда tail - вывод последних строк файла"""
+        lines_count = 10  # по умолчанию 10 строк
+        filename = None
+        
+        # Парсинг аргументов
+        i = 0
+        while i < len(args):
+            if args[i] == "-n" and i + 1 < len(args):
+                try:
+                    lines_count = int(args[i + 1])
+                    i += 2
+                except ValueError:
+                    self.write_output("tail: неверное количество строк\n\n")
+                    return
+            elif args[i].startswith("-n"):
+                try:
+                    lines_count = int(args[i][2:])
+                    i += 1
+                except ValueError:
+                    self.write_output("tail: неверное количество строк\n\n")
+                    return
+            else:
+                filename = args[i]
+                i += 1
+                
+        if not filename:
+            self.write_output("tail: отсутствует имя файла\n")
+            self.write_output("Использование: tail [-n число] <файл>\n\n")
+            return
+            
+        try:
+            if self.vfs_path and os.path.exists(self.vfs_path):
+                # Используем VFS
+                content = self.vfs.get_file_content(filename)
+                if content is not None:
+                    lines = content.split('\n')
+                    # Убираем последнюю пустую строку если есть
+                    if lines and not lines[-1]:
+                        lines = lines[:-1]
+                        
+                    start_idx = max(0, len(lines) - lines_count)
+                    tail_lines = lines[start_idx:]
+                    
+                    self.write_output(f"Последние {min(lines_count, len(lines))} строк файла {filename}:\n")
+                    for line in tail_lines:
+                        self.write_output(f"{line}\n")
+                    self.write_output("\n")
+                else:
+                    self.write_output(f"tail: {filename}: Нет такого файла или каталога\n\n")
+            else:
+                # Режим заглушки
+                self.write_output(f"tail: {filename} -n {lines_count} (режим заглушки)\n")
+                self.write_output("VFS не загружена - содержимое недоступно\n\n")
+                
+        except Exception as e:
+            self.write_output(f"Ошибка выполнения tail: {e}\n\n")
+            
+    def cmd_echo(self, args):
+        """Команда echo - вывод текста"""
+        if not args:
+            self.write_output("\n")
+            return
+            
+        # Объединяем все аргументы в строку
+        text = " ".join(args)
+        
+        # Обработка простых escape-последовательностей
+        text = text.replace("\\n", "\n")
+        text = text.replace("\\t", "\t")
+        text = text.replace("\\\\", "\\")
+        
+        self.write_output(f"{text}\n\n")
+        
     def cmd_conf_dump(self, args):
         """Команда conf-dump - вывод конфигурации эмулятора"""
         self.write_output("Конфигурация эмулятора:\n")
@@ -494,6 +600,12 @@ class ShellEmulator:
                         self.cmd_ls(args)
                     elif command == "cd":
                         self.cmd_cd(args)
+                    elif command == "cat":
+                        self.cmd_cat(args)
+                    elif command == "tail":
+                        self.cmd_tail(args)
+                    elif command == "echo":
+                        self.cmd_echo(args)
                     elif command == "conf-dump":
                         self.cmd_conf_dump(args)
                     else:

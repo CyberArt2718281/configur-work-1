@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<filesystem>
+    <directory name="/" permissions="755">
+        <file name="test.txt" permissions="644" size="357">
+            <content encoding="base64">0J/QtdGA0LLQsNGPINGB0YLRgNC+0LrQsCDRhNCw0LnQu9CwCtCS0YLQvtGA0LDRjyDRgdGC0YDQvtC60LAK0KLRgNC10YLRjNGPINGB0YLRgNC+0LrQsCDRgdC+0LTQtdGA0LbQuNGCINCx0L7Qu9GM0YjQtSDRgtC10LrRgdGC0LAK0KfQtdGC0LLQtdGA0YLQsNGPINGB0YLRgNC+0LrQsArQn9GP0YLQsNGPINGB0YLRgNC+0LrQsArQqNC10YHRgtCw0Y8g0YHRgtGA0L7QutCwINC00LvRjyDRgtC10YHRgtC40YDQvtCy0LDQvdC40Y8gdGFpbArQodC10LTRjNC80LDRjyDRgdGC0YDQvtC60LAK0JLQvtGB0YzQvNCw0Y8g0YHRgtGA0L7QutCwCtCU0LXQstGP0YLQsNGPINGB0YLRgNC+0LrQsArQlNC10YHRj9GC0LDRjyDRgdGC0YDQvtC60LAK0J7QtNC40L3QvdCw0LTRhtCw0YLQsNGPINGB0YLRgNC+0LrQsArQlNCy0LXQvdCw0LTRhtCw0YLQsNGPINGB0YLRgNC+0LrQsCAtINC/0L7RgdC70LXQtNC90Y/Rjw==</content>
+        </file>
+        <file name="short.txt" permissions="644" size="25">
+            <content encoding="base64">0JrQvtGA0L7RgtC60LjQuSDRhNCw0LnQuyDQtNC70Y8gdGVzdA==</content>
+        </file>
+        <file name="config.conf" permissions="600" size="50">
+            <content encoding="base64">IyDQmtC+0L3RhNC40LPRg9GA0LDRhtC40Y/CpApzZXJ2ZXI9bG9jYWxob3N0CnBvcnQ9ODA4MAp1c2VyPWFkbWlu</content>
+        </file>
+        <directory name="docs" permissions="755">
+            <file name="readme.md" permissions="644" size="100">
+                <content encoding="base64">IyDQv9GA0L7QtdC60YIg0Y3QvNGD0LvRj9GC0L7RgNCwCtGN0YLQvtGCINGE0LDQudC7INGB0L7QtNC10YDQbNC40YIg0LTQvtC60YPQvNC10L3RgtCw0YbQuNGOINGH0LXRgtCy0LXRgNGC0L7Qs9C+INGN0YLQsNC/0LA=</content>
+            </file>
+            <file name="manual.txt" permissions="644" size="80">
+                <content encoding="base64">0KDRg9C60L7QstC+0LTRgdGC0LLQvgjQt9C+0L/QvtC70L3QtdC90LjQtW0g0JfQtNC10YHRjCDQvNC+0LbQvdC+INC90LDQudGC0LggQuetNCDQspGB0LXQvC4=</content>
+            </file>
+        </directory>
+    </directory>
+</filesystem>

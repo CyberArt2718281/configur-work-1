@@ -1,0 +1,15 @@
+# Тестирование обработки ошибок для команд этапа 4
+
+echo "=== Тестирование обработки ошибок ==="
+
+# Несуществующие файлы
+cat nonexistent.txt
+tail missing_file.txt
+tail -n 5 another_missing.txt
+
+# Неправильные аргументы
+cat
+tail
+tail -n abc test.txt
+
+echo "Тестирование ошибок завершено"
