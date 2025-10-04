@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<filesystem>
+    <directory name="/" permissions="755">
+        <file name="hello.txt" permissions="644" size="13">
+            <content encoding="base64">0J/RgNC40LLQtdGCINC80LjRgCE=</content>
+        </file>
+    </directory>
+</filesystem>

@@ -15,6 +15,178 @@ import argparse
 import xml.etree.ElementTree as ET
 import base64
 import shlex
+import stat
+
+
+class VFSNode:
+    """Узел виртуальной файловой системы"""
+    def __init__(self, name, is_directory=False, permissions="644", size=0, content=None):
+        self.name = name
+        self.is_directory = is_directory
+        self.permissions = permissions
+        self.size = size
+        self.content = content
+        self.children = {} if is_directory else None
+        
+    def add_child(self, node):
+        """Добавить дочерний узел"""
+        if self.is_directory and node:
+            self.children[node.name] = node
+            
+    def get_child(self, name):
+        """Получить дочерний узел по имени"""
+        if self.is_directory and name in self.children:
+            return self.children[name]
+        return None
+        
+    def list_children(self):
+        """Получить список дочерних узлов"""
+        if self.is_directory:
+            return list(self.children.values())
+        return []
+
+
+class VirtualFileSystem:
+    """Виртуальная файловая система"""
+    def __init__(self, xml_path=None):
+        self.root = VFSNode("/", is_directory=True, permissions="755")
+        self.current_path = "/"
+        
+        if xml_path and os.path.exists(xml_path):
+            self.load_from_xml(xml_path)
+            
+    def load_from_xml(self, xml_path):
+        """Загрузка VFS из XML файла"""
+        try:
+            tree = ET.parse(xml_path)
+            root_element = tree.getroot()
+            
+            # Найдем корневую директорию
+            filesystem_root = root_element.find(".//directory[@name='/']")
+            if filesystem_root is not None:
+                self._parse_directory(filesystem_root, self.root)
+                
+        except Exception as e:
+            print(f"Ошибка загрузки VFS: {e}")
+            
+    def _parse_directory(self, xml_dir, vfs_node):
+        """Рекурсивный парсинг директории из XML"""
+        # Парсим файлы
+        for file_elem in xml_dir.findall("file"):
+            name = file_elem.get("name", "")
+            permissions = file_elem.get("permissions", "644")
+            size = int(file_elem.get("size", "0"))
+            
+            # Декодируем содержимое из base64
+            content = ""
+            content_elem = file_elem.find("content")
+            if content_elem is not None and content_elem.get("encoding") == "base64":
+                try:
+                    content = base64.b64decode(content_elem.text or "").decode('utf-8')
+                except:
+                    content = content_elem.text or ""
+                    
+            file_node = VFSNode(name, is_directory=False, 
+                              permissions=permissions, size=size, content=content)
+            vfs_node.add_child(file_node)
+            
+        # Парсим поддиректории
+        for dir_elem in xml_dir.findall("directory"):
+            name = dir_elem.get("name", "")
+            permissions = dir_elem.get("permissions", "755")
+            
+            if name and name != "/":  # Избегаем дублирования корня
+                dir_node = VFSNode(name, is_directory=True, permissions=permissions)
+                vfs_node.add_child(dir_node)
+                self._parse_directory(dir_elem, dir_node)
+                
+    def get_current_directory(self):
+        """Получить текущую директорию"""
+        return self._get_node_by_path(self.current_path)
+        
+    def _get_node_by_path(self, path):
+        """Получить узел по пути"""
+        if path == "/":
+            return self.root
+            
+        # Разбиваем путь на части
+        parts = [p for p in path.split("/") if p]
+        current = self.root
+        
+        for part in parts:
+            if current and current.is_directory:
+                current = current.get_child(part)
+            else:
+                return None
+                
+        return current
+        
+    def change_directory(self, path):
+        """Смена директории"""
+        if path == "..":
+            # Переход в родительскую директорию
+            if self.current_path != "/":
+                parts = self.current_path.rstrip("/").split("/")
+                if len(parts) > 1:
+                    self.current_path = "/".join(parts[:-1]) or "/"
+                else:
+                    self.current_path = "/"
+            return True
+        elif path == "/" or path == "~":
+            self.current_path = "/"
+            return True
+        else:
+            # Относительный или абсолютный путь
+            if path.startswith("/"):
+                # Абсолютный путь
+                target_path = path
+            else:
+                # Относительный путь
+                if self.current_path == "/":
+                    target_path = "/" + path
+                else:
+                    target_path = self.current_path + "/" + path
+                    
+            # Проверяем существование директории
+            node = self._get_node_by_path(target_path)
+            if node and node.is_directory:
+                self.current_path = target_path
+                return True
+                
+        return False
+        
+    def list_directory(self, path=None):
+        """Получить содержимое директории"""
+        if path is None:
+            node = self.get_current_directory()
+        else:
+            if path.startswith("/"):
+                node = self._get_node_by_path(path)
+            else:
+                if self.current_path == "/":
+                    full_path = "/" + path
+                else:
+                    full_path = self.current_path + "/" + path
+                node = self._get_node_by_path(full_path)
+                
+        if node and node.is_directory:
+            return node.list_children()
+        return []
+        
+    def get_file_content(self, path):
+        """Получить содержимое файла"""
+        if path.startswith("/"):
+            node = self._get_node_by_path(path)
+        else:
+            if self.current_path == "/":
+                full_path = "/" + path
+            else:
+                full_path = self.current_path + "/" + path
+            node = self._get_node_by_path(full_path)
+            
+        if node and not node.is_directory:
+            return node.content
+        return None
 
 
 class ShellEmulator:
@@ -24,7 +196,10 @@ class ShellEmulator:
         self.history = []
         self.vfs_path = vfs_path
         self.startup_script = startup_script
-        self.vfs_data = {}
+        
+        # Инициализация VFS
+        self.vfs = VirtualFileSystem(vfs_path)
+        
         self.config = {
             'vfs_path': self.vfs_path,
             'startup_script': self.startup_script,
@@ -32,7 +207,8 @@ class ShellEmulator:
             'platform': platform.system(),
             'platform_release': platform.release(),
             'username': getpass.getuser(),
-            'hostname': socket.gethostname()
+            'hostname': socket.gethostname(),
+            'vfs_loaded': bool(vfs_path and os.path.exists(vfs_path)) if vfs_path else False
         }
         
         # Создание GUI
@@ -169,25 +345,101 @@ class ShellEmulator:
         self.root.quit()
         
     def cmd_ls(self, args):
-        """Команда-заглушка ls"""
-        output = f"ls выполнена с аргументами: {args if args else '(нет аргументов)'}\n"
-        output += "Содержимое текущей директории (заглушка):\n"
-        output += "drwxr-xr-x 2 user user 4096 окт  4 12:00 .\n"
-        output += "drwxr-xr-x 3 user user 4096 окт  4 11:00 ..\n"
-        output += "-rw-r--r-- 1 user user  100 окт  4 12:00 example.txt\n"
-        output += "-rwxr-xr-x 1 user user 1024 окт  4 11:30 script.sh\n\n"
+        """Команда ls - список содержимого директории"""
+        # Парсинг аргументов
+        show_details = "-l" in args or "-la" in args
+        show_all = "-a" in args or "-la" in args
+        
+        # Определяем путь для листинга
+        target_path = None
+        for arg in args:
+            if not arg.startswith("-"):
+                target_path = arg
+                break
+                
+        try:
+            # Получаем содержимое директории из VFS
+            if self.vfs_path and os.path.exists(self.vfs_path):
+                nodes = self.vfs.list_directory(target_path)
+                
+                output = f"Содержимое директории {target_path if target_path else self.vfs.current_path}:\n"
+                
+                if show_all:
+                    # Добавляем . и ..
+                    output += "drwxr-xr-x  2 user user   4096 окт  4 12:00 .\n"
+                    if self.vfs.current_path != "/":
+                        output += "drwxr-xr-x  3 user user   4096 окт  4 11:00 ..\n"
+                
+                for node in sorted(nodes, key=lambda n: (not n.is_directory, n.name)):
+                    if show_details:
+                        # Подробный вывод в стиле Unix
+                        file_type = "d" if node.is_directory else "-"
+                        perms = node.permissions
+                        if len(perms) == 3:  # Преобразуем 644 в rwxrwxrwx
+                            perm_str = ""
+                            for p in perms:
+                                val = int(p)
+                                perm_str += "r" if val & 4 else "-"
+                                perm_str += "w" if val & 2 else "-" 
+                                perm_str += "x" if val & 1 else "-"
+                        else:
+                            perm_str = perms
+                            
+                        size_str = str(node.size).rjust(8) if not node.is_directory else "4096".rjust(8)
+                        output += f"{file_type}{perm_str}  1 user user {size_str} окт  4 12:00 {node.name}\n"
+                    else:
+                        # Простой вывод
+                        output += f"{node.name}\n"
+                        
+                output += "\n"
+                
+            else:
+                # Режим заглушки если VFS не загружена
+                output = f"ls выполнена с аргументами: {args if args else '(нет аргументов)'}\n"
+                output += "VFS не загружена - используется режим заглушки\n"
+                output += "Содержимое текущей директории (заглушка):\n"
+                output += "drwxr-xr-x 2 user user 4096 окт  4 12:00 .\n"
+                output += "drwxr-xr-x 3 user user 4096 окт  4 11:00 ..\n"
+                output += "-rw-r--r-- 1 user user  100 окт  4 12:00 example.txt\n"
+                output += "-rwxr-xr-x 1 user user 1024 окт  4 11:30 script.sh\n\n"
+                
+        except Exception as e:
+            output = f"Ошибка выполнения ls: {e}\n\n"
+            
         self.write_output(output)
         
     def cmd_cd(self, args):
-        """Команда-заглушка cd"""
+        """Команда cd - смена директории"""
         if not args:
-            target = "~"
+            target = "~"  # Домашняя директория
         else:
             target = args[0]
             
-        output = f"cd выполнена с аргументами: {args if args else '(переход в домашнюю директорию)'}\n"
-        output += f"Попытка перехода в: {target}\n"
-        output += "Директория изменена (заглушка)\n\n"
+        try:
+            if self.vfs_path and os.path.exists(self.vfs_path):
+                # Используем VFS
+                old_path = self.vfs.current_path
+                
+                if self.vfs.change_directory(target):
+                    self.current_dir = self.vfs.current_path
+                    # Обновляем приглашение командной строки
+                    username = getpass.getuser()
+                    hostname = socket.gethostname()
+                    new_prompt = f"{username}@{hostname}:{self.current_dir}$ "
+                    self.prompt_label.config(text=new_prompt)
+                    
+                    output = f"Переход из {old_path} в {self.vfs.current_path}\n\n"
+                else:
+                    output = f"cd: нет такой директории: {target}\n\n"
+            else:
+                # Режим заглушки
+                output = f"cd выполнена с аргументами: {args if args else '(переход в домашнюю директорию)'}\n"
+                output += f"Попытка перехода в: {target}\n"
+                output += "VFS не загружена - используется режим заглушки\n\n"
+                
+        except Exception as e:
+            output = f"Ошибка выполнения cd: {e}\n\n"
+            
         self.write_output(output)
         
     def cmd_conf_dump(self, args):

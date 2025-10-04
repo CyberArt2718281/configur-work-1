@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<filesystem>
+    <directory name="/" permissions="755">
+        <directory name="home" permissions="755">
+            <directory name="user" permissions="755">
+                <file name="readme.txt" permissions="644" size="42">
+                    <content encoding="base64">0J/RgNC40LLQtdGCINGA0LDQsdC+0YLRiyDRgSDQstC40YDRgtGD0LDQu9GM0L3QvtC5INCT0KE=</content>
+                </file>
+                <file name="script.sh" permissions="755" size="30">
+                    <content encoding="base64">IyEvYmluL2Jhc2gKZWNobyAi0J/RgNC40LLQtdGCIE1pcjEi</content>
+                </file>
+                <directory name="documents" permissions="755">
+                    <file name="example.txt" permissions="644" size="25">
+                        <content encoding="base64">0J/RgNC40LzQtdGAINGE0LDQudC70LAg0LIg0L/QsNC/0LrQtQ==</content>
+                    </file>
+                </directory>
+            </directory>
+        </directory>
+        <directory name="usr" permissions="755">
+            <directory name="local" permissions="755">
+                <directory name="bin" permissions="755">
+                    <file name="app" permissions="755" size="15">
+                        <content encoding="base64">0J/RgNC40LvQvtC20LXQvdC40LU=</content>
+                    </file>
+                </directory>
+            </directory>
+        </directory>
+        <directory name="tmp" permissions="777">
+        </directory>
+    </directory>
+</filesystem>

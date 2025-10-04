@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<filesystem>
+    <directory name="/" permissions="755">
+        <file name="readme.txt" permissions="644" size="20">
+            <content encoding="base64">0J7Qv9C40YHQsNC90LjQtSDRgdC40YHRgtC10LzRiw==</content>
+        </file>
+        <file name="config.conf" permissions="600" size="15">
+            <content encoding="base64">Y29uZmlnPXZhbHVlCg==</content>
+        </file>
+        <file name="app.exe" permissions="755" size="10">
+            <content encoding="base64">0J/RgNC40LvQvtC20LXQvdC40LU=</content>
+        </file>
+        <directory name="data" permissions="755">
+            <file name="log.txt" permissions="644" size="25">
+                <content encoding="base64">0JvQvtCzINGB0LjRgdGC0LXQvNGLINGA0LDQsdC+0YLQsNC10YI=</content>
+            </file>
+        </directory>
+    </directory>
+</filesystem>

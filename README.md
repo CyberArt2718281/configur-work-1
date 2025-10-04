@@ -12,7 +12,7 @@
 4. **Этап 4: Основные команды** - реализация ls, cd, tail, cat, echo
 5. **Этап 5: Дополнительные команды** - chmod и другие команды
 
-## Текущий статус: Этап 2 - Конфигурация
+## Текущий статус: Этап 3 - VFS
 
 ### Реализованная функциональность:
 
@@ -31,15 +31,30 @@
 - ✅ Отладочный вывод параметров при запуске
 - ✅ Имитация диалога пользователя при выполнении скриптов
 
+#### Этап 3: VFS ✅
+- ✅ Виртуальная файловая система в памяти на основе XML
+- ✅ Поддержка base64 кодирования для двоичных данных
+- ✅ Многоуровневая структура директорий (3+ уровня)
+- ✅ Реальная логика команд `ls` и `cd` с поддержкой VFS
+- ✅ Обработка ошибок при навигации по несуществующим путям
+- ✅ Различные варианты VFS для тестирования
+
 ### Структура проекта:
 
-```
+```text
 shell-emulator/
 ├── src/
 │   └── shell_emulator.py      # Основной код эмулятора
 ├── scripts/
-│   └── test_stage1.bat        # Скрипт тестирования этапа 1
-├── vfs/                       # Директория для VFS файлов (этап 3)
+│   ├── test_stage1.bat        # Тестирование этапа 1
+│   ├── test_stage2.bat        # Тестирование этапа 2
+│   ├── test_stage3.bat        # Тестирование этапа 3
+│   ├── test_*.txt            # Стартовые скрипты для тестирования
+│   └── demo_*.bat            # Демонстрационные скрипты
+├── vfs/
+│   ├── minimal.xml           # Минимальная VFS
+│   ├── multi_files.xml       # VFS с несколькими файлами
+│   └── filesystem.xml        # Полная VFS (3+ уровня)
 ├── requirements.txt           # Зависимости проекта
 └── README.md                 # Документация
 ```
@@ -92,6 +107,27 @@ shell-emulator/
    
    # С обоими параметрами
    python src\shell_emulator.py --vfs-path vfs\filesystem.xml --startup-script scripts\test_basic.txt
+   ```
+
+### Этап 3: VFS
+
+1. Тестирование различных VFS:
+
+   ```cmd
+   scripts\test_stage3.bat
+   ```
+
+2. Тестирование отдельных VFS:
+
+   ```cmd
+   # Минимальная VFS
+   python src\shell_emulator.py --vfs-path vfs\minimal.xml
+   
+   # Множественные файлы
+   python src\shell_emulator.py --vfs-path vfs\multi_files.xml
+   
+   # Полная структура (3+ уровня)
+   python src\shell_emulator.py --vfs-path vfs\filesystem.xml --startup-script scripts\test_vfs_advanced.txt
    ```
 
 ## Использование

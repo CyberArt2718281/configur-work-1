@@ -1,0 +1,26 @@
+# Продвинутый тест VFS - навигация по многоуровневой структуре
+
+# Показать корень
+ls -la
+
+# Переход в /home/user
+cd home
+ls
+cd user
+ls -l
+
+# Переход в documents
+cd documents
+ls
+
+# Возврат на уровень выше
+cd ..
+ls
+
+# Переход в /usr/local/bin
+cd /usr/local/bin
+ls -la
+
+# Возврат в корень
+cd /
+ls
