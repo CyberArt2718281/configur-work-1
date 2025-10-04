@@ -1,0 +1,17 @@
+# Продвинутый тестовый скрипт
+
+# Показать конфигурацию эмулятора
+conf-dump
+
+# Различные варианты команды ls
+ls
+ls /usr
+ls -l
+ls -la /home
+ls --help
+
+# Различные варианты команды cd
+cd
+cd /usr/local
+cd ..
+cd /home/user/documents

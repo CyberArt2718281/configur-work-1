@@ -18,16 +18,29 @@ import shlex
 
 
 class ShellEmulator:
-    def __init__(self):
+    def __init__(self, vfs_path=None, startup_script=None):
         """Инициализация эмулятора"""
         self.current_dir = "/"
         self.history = []
-        self.vfs_path = None
-        self.startup_script = None
+        self.vfs_path = vfs_path
+        self.startup_script = startup_script
         self.vfs_data = {}
+        self.config = {
+            'vfs_path': self.vfs_path,
+            'startup_script': self.startup_script,
+            'current_dir': self.current_dir,
+            'platform': platform.system(),
+            'platform_release': platform.release(),
+            'username': getpass.getuser(),
+            'hostname': socket.gethostname()
+        }
         
         # Создание GUI
         self.setup_gui()
+        
+        # Выполнение стартового скрипта если указан
+        if self.startup_script and os.path.exists(self.startup_script):
+            self.execute_startup_script()
         
     def setup_gui(self):
         """Настройка графического интерфейса"""
@@ -85,7 +98,7 @@ class ShellEmulator:
 Пользователь: {username}@{hostname}
 Текущая директория: {self.current_dir}
 
-Доступные команды: ls, cd, exit
+Доступные команды: ls, cd, exit, conf-dump
 Для выхода введите 'exit'
 
 """
@@ -143,6 +156,8 @@ class ShellEmulator:
                 self.cmd_ls(args)
             elif command == "cd":
                 self.cmd_cd(args)
+            elif command == "conf-dump":
+                self.cmd_conf_dump(args)
             else:
                 self.write_output(f"Команда не найдена: {command}\n\n")
         except Exception as e:
@@ -175,6 +190,77 @@ class ShellEmulator:
         output += "Директория изменена (заглушка)\n\n"
         self.write_output(output)
         
+    def cmd_conf_dump(self, args):
+        """Команда conf-dump - вывод конфигурации эмулятора"""
+        self.write_output("Конфигурация эмулятора:\n")
+        self.write_output("========================\n")
+        
+        for key, value in self.config.items():
+            if value is None:
+                value_str = "(не задано)"
+            else:
+                value_str = str(value)
+            self.write_output(f"{key}: {value_str}\n")
+            
+        self.write_output("\n")
+        
+    def execute_startup_script(self):
+        """Выполнение стартового скрипта"""
+        try:
+            self.write_output(f"Выполнение стартового скрипта: {self.startup_script}\n")
+            self.write_output("=" * 50 + "\n")
+            
+            with open(self.startup_script, 'r', encoding='utf-8') as f:
+                lines = f.readlines()
+                
+            for line_num, line in enumerate(lines, 1):
+                line = line.strip()
+                if not line or line.startswith('#'):
+                    continue
+                    
+                # Имитация ввода команды пользователем
+                username = getpass.getuser()
+                hostname = socket.gethostname()
+                prompt = f"{username}@{hostname}:{self.current_dir}$ "
+                self.write_output(f"{prompt}{line}\n")
+                
+                # Парсинг и выполнение команды
+                command, args = self.parse_command(line)
+                
+                if command is None:
+                    if args:  # Есть ошибка парсинга
+                        self.write_output(f"Ошибка парсинга в строке {line_num}: {args[0]}\n")
+                        self.write_output("Выполнение скрипта остановлено.\n\n")
+                        return
+                    continue
+                    
+                # Выполнение команды из скрипта
+                try:
+                    if command == "exit":
+                        self.write_output("Команда exit в скрипте игнорируется\n\n")
+                    elif command == "ls":
+                        self.cmd_ls(args)
+                    elif command == "cd":
+                        self.cmd_cd(args)
+                    elif command == "conf-dump":
+                        self.cmd_conf_dump(args)
+                    else:
+                        self.write_output(f"Команда не найдена: {command}\n")
+                        self.write_output("Выполнение скрипта остановлено.\n\n")
+                        return
+                except Exception as e:
+                    self.write_output(f"Ошибка выполнения команды '{command}' в строке {line_num}: {e}\n")
+                    self.write_output("Выполнение скрипта остановлено.\n\n")
+                    return
+                    
+            self.write_output("Стартовый скрипт выполнен успешно.\n")
+            self.write_output("=" * 50 + "\n\n")
+            
+        except FileNotFoundError:
+            self.write_output(f"Ошибка: стартовый скрипт не найден: {self.startup_script}\n\n")
+        except Exception as e:
+            self.write_output(f"Ошибка при выполнении стартового скрипта: {e}\n\n")
+        
     def run(self):
         """Запуск эмулятора"""
         try:
@@ -189,11 +275,31 @@ def main():
     """Главная функция"""
     parser = argparse.ArgumentParser(description="Эмулятор оболочки ОС")
     
-    # Пока что аргументы командной строки не используются (будут в этапе 2)
+    # Параметры командной строки для этапа 2
+    parser.add_argument(
+        '--vfs-path', 
+        help="Путь к физическому расположению VFS (XML файл)"
+    )
+    parser.add_argument(
+        '--startup-script', 
+        help="Путь к стартовому скрипту"
+    )
+    
     args = parser.parse_args()
     
+    # Отладочный вывод параметров
+    if args.vfs_path or args.startup_script:
+        print("Параметры эмулятора:")
+        print("===================")
+        print(f"VFS путь: {args.vfs_path if args.vfs_path else '(не задан)'}")
+        print(f"Стартовый скрипт: {args.startup_script if args.startup_script else '(не задан)'}")
+        print()
+    
     # Создание и запуск эмулятора
-    emulator = ShellEmulator()
+    emulator = ShellEmulator(
+        vfs_path=args.vfs_path,
+        startup_script=args.startup_script
+    )
     emulator.run()
 
 
