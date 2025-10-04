@@ -1,0 +1,18 @@
+# Тестирование обработки ошибок команды chmod
+
+echo "=== Тестирование ошибок chmod ==="
+
+# Неправильное количество аргументов
+chmod
+chmod 755
+
+# Неправильный формат прав
+chmod abc test.txt
+chmod 888 test.txt
+chmod 12 test.txt
+chmod 1234 test.txt
+
+# Несуществующий файл
+chmod 644 nonexistent.txt
+
+echo "Тестирование ошибок завершено"

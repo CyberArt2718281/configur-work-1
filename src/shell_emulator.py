@@ -187,6 +187,23 @@ class VirtualFileSystem:
         if node and not node.is_directory:
             return node.content
         return None
+        
+    def chmod_file(self, path, permissions):
+        """Изменить права доступа к файлу или директории"""
+        if path.startswith("/"):
+            node = self._get_node_by_path(path)
+        else:
+            if self.current_path == "/":
+                full_path = "/" + path
+            else:
+                full_path = self.current_path + "/" + path
+            node = self._get_node_by_path(full_path)
+            
+        if node:
+            old_perms = node.permissions
+            node.permissions = permissions
+            return True, old_perms
+        return False, None
 
 
 class ShellEmulator:
@@ -274,7 +291,7 @@ class ShellEmulator:
 Пользователь: {username}@{hostname}
 Текущая директория: {self.current_dir}
 
-Доступные команды: ls, cd, cat, tail, echo, conf-dump, exit
+Доступные команды: ls, cd, cat, tail, echo, chmod, conf-dump, exit
 Для выхода введите 'exit'
 
 """
@@ -338,6 +355,8 @@ class ShellEmulator:
                 self.cmd_tail(args)
             elif command == "echo":
                 self.cmd_echo(args)
+            elif command == "chmod":
+                self.cmd_chmod(args)
             elif command == "conf-dump":
                 self.cmd_conf_dump(args)
             else:
@@ -548,6 +567,53 @@ class ShellEmulator:
         
         self.write_output(f"{text}\n\n")
         
+    def cmd_chmod(self, args):
+        """Команда chmod - изменение прав доступа к файлам"""
+        if len(args) < 2:
+            self.write_output("chmod: отсутствуют аргументы\n")
+            self.write_output("Использование: chmod <права> <файл>\n")
+            self.write_output("Пример: chmod 755 script.sh\n\n")
+            return
+            
+        permissions = args[0]
+        filename = args[1]
+        
+        # Проверка формата прав доступа
+        if not self._validate_permissions(permissions):
+            self.write_output(f"chmod: неверный формат прав доступа: {permissions}\n")
+            self.write_output("Права должны быть в формате XXX (например, 644, 755, 777)\n\n")
+            return
+        
+        try:
+            if self.vfs_path and os.path.exists(self.vfs_path):
+                # Используем VFS
+                success, old_perms = self.vfs.chmod_file(filename, permissions)
+                if success:
+                    self.write_output(f"Права доступа к '{filename}' изменены: {old_perms} -> {permissions}\n\n")
+                else:
+                    self.write_output(f"chmod: не удается получить доступ к '{filename}': Нет такого файла или каталога\n\n")
+            else:
+                # Режим заглушки
+                self.write_output(f"chmod {permissions} {filename} (режим заглушки)\n")
+                self.write_output("VFS не загружена - изменения не сохраняются\n\n")
+                
+        except Exception as e:
+            self.write_output(f"Ошибка выполнения chmod: {e}\n\n")
+            
+    def _validate_permissions(self, perms):
+        """Проверка корректности формата прав доступа"""
+        if len(perms) != 3:
+            return False
+            
+        try:
+            for digit in perms:
+                val = int(digit)
+                if val < 0 or val > 7:
+                    return False
+            return True
+        except ValueError:
+            return False
+        
     def cmd_conf_dump(self, args):
         """Команда conf-dump - вывод конфигурации эмулятора"""
         self.write_output("Конфигурация эмулятора:\n")
@@ -606,6 +672,8 @@ class ShellEmulator:
                         self.cmd_tail(args)
                     elif command == "echo":
                         self.cmd_echo(args)
+                    elif command == "chmod":
+                        self.cmd_chmod(args)
                     elif command == "conf-dump":
                         self.cmd_conf_dump(args)
                     else:
