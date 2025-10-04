@@ -17,6 +17,7 @@
 ### Реализованная функциональность:
 
 #### Этап 1: REPL ✅
+
 - ✅ Графический интерфейс (GUI) на основе tkinter
 - ✅ Заголовок окна с реальными данными ОС: `Эмулятор - [username@hostname]`
 - ✅ Простой парсер команд (разделение по пробелам)
@@ -25,6 +26,7 @@
 - ✅ Обработка ошибок парсинга и выполнения команд
 
 #### Этап 2: Конфигурация ✅
+
 - ✅ Параметры командной строки: `--vfs-path` и `--startup-script`
 - ✅ Выполнение стартовых скриптов с остановкой при первой ошибке
 - ✅ Команда `conf-dump` для вывода конфигурации в формате ключ-значение
@@ -32,6 +34,7 @@
 - ✅ Имитация диалога пользователя при выполнении скриптов
 
 #### Этап 3: VFS ✅
+
 - ✅ Виртуальная файловая система в памяти на основе XML
 - ✅ Поддержка base64 кодирования для двоичных данных
 - ✅ Многоуровневая структура директорий (3+ уровня)
@@ -40,6 +43,7 @@
 - ✅ Различные варианты VFS для тестирования
 
 #### Этап 4: Основные команды ✅
+
 - ✅ Команда `cat` - вывод содержимого файлов
 - ✅ Команда `tail` - вывод последних строк файла с поддержкой `-n`
 - ✅ Команда `echo` - вывод текста с поддержкой escape-последовательностей
@@ -48,6 +52,7 @@
 - ✅ Тестовые файлы с многострочным содержимым
 
 #### Этап 5: Дополнительные команды ✅
+
 - ✅ Команда `chmod` - изменение прав доступа к файлам и директориям
 - ✅ Поддержка стандартного формата прав Unix (XXX, например 755, 644)
 - ✅ Валидация корректности формата прав доступа
@@ -60,7 +65,7 @@
 ```text
 shell-emulator/
 ├── src/
-│   └── shell_emulator.py      # Основной код эмулятора
+│   └── shell_emulator.py      # Основной код эмулятора (1000+ строк)
 ├── scripts/
 │   ├── test_stage1.bat        # Тестирование этапа 1
 │   ├── test_stage2.bat        # Тестирование этапа 2
@@ -70,12 +75,37 @@ shell-emulator/
 ├── vfs/
 │   ├── minimal.xml           # Минимальная VFS
 │   ├── multi_files.xml       # VFS с несколькими файлами
-│   └── filesystem.xml        # Полная VFS (3+ уровня)
+│   ├── filesystem.xml        # Полная VFS (3+ уровня)
+│   └── stage4_test.xml       # VFS для тестирования команд
+├── START.bat                  # Автозапуск для Windows
+├── start.sh                   # Автозапуск для Linux/macOS
+├── LAUNCH_GUIDE.md           # Подробная инструкция по запуску
+├── QUICK_START.md            # Краткое руководство
 ├── requirements.txt           # Зависимости проекта
-└── README.md                 # Документация
+└── README.md                 # Основная документация
 ```
 
-## Запуск
+## 🚀 Быстрый запуск
+
+### Самый простой способ:
+
+**Windows:**
+```cmd
+START.bat
+```
+
+**Linux/macOS:**
+```bash
+./start.sh
+```
+
+### Альтернативные способы:
+
+1. **Смотрите подробную инструкцию**: [LAUNCH_GUIDE.md](LAUNCH_GUIDE.md)
+2. **Краткое руководство**: [QUICK_START.md](QUICK_START.md) 
+3. **Ручной запуск**: `python src\shell_emulator.py`
+
+## Запуск по этапам
 
 ### Этап 1: REPL
 
@@ -117,10 +147,10 @@ shell-emulator/
    ```cmd
    # С стартовым скриптом
    python src\shell_emulator.py --startup-script scripts\test_basic.txt
-   
-   # С VFS путём  
+
+   # С VFS путём
    python src\shell_emulator.py --vfs-path vfs\filesystem.xml
-   
+
    # С обоими параметрами
    python src\shell_emulator.py --vfs-path vfs\filesystem.xml --startup-script scripts\test_basic.txt
    ```
@@ -138,10 +168,10 @@ shell-emulator/
    ```cmd
    # Минимальная VFS
    python src\shell_emulator.py --vfs-path vfs\minimal.xml
-   
+
    # Множественные файлы
    python src\shell_emulator.py --vfs-path vfs\multi_files.xml
-   
+
    # Полная структура (3+ уровня)
    python src\shell_emulator.py --vfs-path vfs\filesystem.xml --startup-script scripts\test_vfs_advanced.txt
    ```
@@ -159,8 +189,8 @@ shell-emulator/
    ```cmd
    # Основные команды
    python src\shell_emulator.py --vfs-path vfs\stage4_test.xml --startup-script scripts\test_stage4.txt
-   
-   # Обработка ошибок  
+
+   # Обработка ошибок
    python src\shell_emulator.py --vfs-path vfs\stage4_test.xml --startup-script scripts\test_stage4_errors.txt
    ```
 
@@ -177,10 +207,10 @@ shell-emulator/
    ```cmd
    # Команда chmod
    python src\shell_emulator.py --vfs-path vfs\stage4_test.xml --startup-script scripts\test_stage5.txt
-   
+
    # Обработка ошибок chmod
    python src\shell_emulator.py --vfs-path vfs\stage4_test.xml --startup-script scripts\test_stage5_errors.txt
-   
+
    # Комплексный тест всех этапов
    python src\shell_emulator.py --vfs-path vfs\stage4_test.xml --startup-script scripts\test_all_stages.txt
    ```
@@ -192,7 +222,7 @@ shell-emulator/
 - `ls [опции] [путь]` - список содержимого директории (-l, -a, -la)
 - `cd [директория]` - смена текущей директории
 - `cat <файл>` - вывод содержимого файла
-- `tail [-n число] <файл>` - вывод последних строк файла  
+- `tail [-n число] <файл>` - вывод последних строк файла
 - `echo [текст]` - вывод текста
 - `chmod <права> <файл>` - изменение прав доступа (например: chmod 755 file.txt)
 - `conf-dump` - вывод конфигурации эмулятора
@@ -203,7 +233,7 @@ shell-emulator/
 ```bash
 ls -la
 cd /home/user
-cat readme.txt  
+cat readme.txt
 tail -n 5 test.txt
 echo "Привет мир!"
 chmod 755 script.sh
